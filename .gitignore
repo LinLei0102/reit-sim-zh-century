@@ -1,0 +1,12 @@
+# 本地构建/校验产物（不属于站点，也不必进仓库）
+node_modules/
+work/
+*.log
+shots/
+*.tmp
+
+# 个人机器路径
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
