@@ -7,8 +7,8 @@
      1) 残局年份      REIT_MOD.maxYears，默认 100。金融/界面/结局全部跟着走。
      2) 循环危机      scripted 危机弧（arc.js）只排一轮；百年局里每 10–16 年
                       重排一轮，同一套机制，百年前后有 7~8 次大危机。
-     3) 租金通胀      楼宇 NOI 每年 -1.25% 老化，百年会磨成渣；每年 +1% 通胀
-                      抵消大半，剩下仍要靠翻新和招租去挣。
+     3) 租金指数化    楼宇 NOI 每年 -1.25% 老化；MOD 每年 +1.25% 租金指数化只抵消物理老化，
+                      让百年后的租金基数不被磨没，涨幅必须来自翻新、招租和经营决策。
      4) 十年回顾      每 10 年一封 Jenkins 的信 + 董事会续一点人情资本。
      5) 存档瘦身      inbox 条目与董事会记忆按年裁剪，400 个季度也塞得进
                       localStorage 的 5MB。
@@ -24,11 +24,12 @@
   window.REIT_MOD = Object.assign({
     maxYears:     DEFAULT_MAX_YEARS,
     crisisEvery:  [4, 7],     // 从"危机结束"起算，隔多少年排下一轮（不是余震结束）
-    rentInflation: 0.005,     // 每年租金通胀（0 关闭）。0.5% 只抵掉一部分老化，剩下的仍要靠翻新挣
+    rentInflation: 0.0125,    // 每年租金通胀指数化，仅抵消 applyAnnualDecay 的 1.25%/年物理老化；不再叠加背景事件的复利涨租
     premiumBand:  1.20,       // 股价高于 NAV 的这个倍数时开始被往回拽
     premiumPull:  0.70,       // 每季度按超出幅度拽回多少
     premiumMax:   0.20,       // 单季度最多拽回 20%
     decadeLetters: true,      // 每十年一封回顾信
+    backgroundNoiDrift: false, // false = 修复：背景事件不再永久改写单栋楼 annualNOI（见 mod-rentguard.js）；true = 恢复原版
     version:      '1.0.0',
   }, window.REIT_MOD || {});
 
@@ -590,10 +591,11 @@
     try { if (window.ModEras && ModEras.install) ModEras.install(); } catch (e) { warn(e); }   // 时代事件牌
     try { if (window.ModActs && ModActs.install) ModActs.install(); } catch (e) { warn(e); }   // 第二幕续集牌
     try { if (window.Chronicle && Chronicle.install) Chronicle.install(); } catch (e) { warn(e); }   // 编年史面板
+    try { if (window.ModRentGuard && ModRentGuard.install) ModRentGuard.install(); } catch (e) { warn(e); }   // 背景事件不再永久改写租金基数
 
     wrap(window.Arc, 'processQuarter', arcTick);              // 每季度：排下一轮危机
     wrap(window.Market, 'applyYearlyEscalation', yearTick);   // 每年：十年信 + 存档瘦身
-    wrap(window.Properties, 'applyAnnualDecay', rentInflation);// 每年：租金通胀
+    wrap(window.Properties, 'applyAnnualDecay', rentInflation);// 每年：租金指数化（抵消老化）
 
     // 老存档：读进来时补上 MOD 状态，并把开局那一轮剧本危机也算进账
     try {
